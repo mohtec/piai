@@ -19,6 +19,7 @@
 		@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}.sidebar{position:fixed;z-index:5;top:0;bottom:0;left:0;width:260px;transform:translateX(-100%);transition:transform .2s}.app.menu-open .sidebar{transform:translateX(0)}.app.menu-open .mobile-backdrop{display:block;position:fixed;inset:0;background:#172a2370;z-index:4}.menu-button{display:block}.topbar{height:66px;min-height:66px;padding:0 18px}.top-subtitle{display:none}.content{padding:25px 20px}.welcome{margin-top:45px}.welcome h1{font-size:38px}.prompts-label{margin-top:35px}.composer-wrap{padding:0 16px 14px}.composer-note{font-size:9px}.status{font-size:11px}}
 		@media(max-width:380px){.prompts{grid-template-columns:1fr}.prompt{min-height:65px}.prompt-icon{display:inline;margin-right:8px}.prompt small{margin-left:25px}.welcome h1{font-size:34px}}
 		.fallback-toggle{display:flex;align-items:center;gap:8px;margin-top:22px;font-size:12px;font-weight:700}.fallback-toggle input{width:16px;height:16px;accent-color:#2b493a}.fallback-details{font-size:11px;line-height:1.5;color:#77867b;margin-top:8px}
+		.markdown{white-space:normal}.markdown>:first-child{margin-top:0}.markdown>:last-child{margin-bottom:0}.markdown p,.markdown ul,.markdown ol,.markdown pre,.markdown blockquote,.markdown table{margin:0 0 12px}.markdown pre{max-width:100%;overflow-x:auto;background:#202d27;color:#e5eee7;border-radius:6px;padding:14px;font-size:12px;line-height:1.6;white-space:pre}.markdown code{font-family:Consolas,'Courier New',monospace;font-size:.92em;background:#edf2ed;padding:2px 4px;border-radius:3px}.markdown pre code{font-size:inherit;background:none;padding:0;color:inherit}.markdown blockquote{border-left:3px solid #a6c1aa;padding-left:12px;color:#6b7c70}.markdown a{color:#2d7153;overflow-wrap:anywhere}.markdown table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}.markdown th,.markdown td{border:1px solid #dce5db;padding:6px 10px;text-align:left}
 	</style>
 </head>
 <body>
@@ -38,6 +39,8 @@
 	</main>
 </div>
 <dialog id="settings"><form method="dialog" class="dialog-inner" id="settingsForm"><div class="dialog-top"><h2>Connection settings</h2><button class="close" value="cancel" formnovalidate aria-label="Close settings">&times;</button></div><p class="dialog-description">Connect to the AI server running on your Raspberry Pi.</p><label class="field">Discovered servers<select id="servers" style="display:block;width:100%;height:42px;margin-top:8px;padding:0 11px;border:1px solid #dbe3da;border-radius:5px;background:white;color:#2a3b30"><option value="">Select a server</option></select></label><button class="secondary" id="discoverServers" type="button">Search network</button><div class="connection-result" id="discoveryResult" role="status"></div><label class="field">API base URL<input id="baseUrl" type="url" placeholder="http://raspberrypi.local:11435/v1" required><small>Select a discovered Pi, or enter an OpenAI-compatible API URL.</small></label><label class="field">Model name<input id="model" list="availableModels" placeholder="llama3.2:1b" required><datalist id="availableModels"></datalist><small>Select or enter the exact name of a model installed on your Pi.</small></label><div class="connection-result" id="connectionResult" role="status"></div><label class="fallback-toggle"><input id="xaiEnabled" type="checkbox"> Use xAI when the local AI is unavailable</label><div id="xaiSettings" hidden><p class="fallback-details">Your conversation will be sent to xAI when fallback is used. xAI charges may apply.</p><label class="field">xAI model<input id="xaiModel" placeholder="grok-3-mini" required disabled><small>The xAI API key is configured in the app's .env file.</small></label></div><div class="dialog-actions"><button class="secondary" id="testConnection" type="button">Test connection</button><button class="primary" id="saveSettings" type="submit" value="save">Save settings</button></div></form></dialog>
+<script src="/vendor/marked.umd.js"></script>
+<script src="/vendor/purify.min.js"></script>
 <script>
 	const $ = (selector) => document.querySelector(selector);
 	const storageKey = 'pi-chat-v1';
@@ -52,6 +55,10 @@
 	const showError = (text) => { $('#error').textContent = text; };
 	const setStatus = (text, kind = '') => { $('#statusText').textContent = text; $('#status').className = 'status ' + kind; };
 	const escapeHtml = (text) => String(text).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+	function renderMarkdown(text) {
+		if (typeof marked === 'undefined' || typeof DOMPurify === 'undefined') return escapeHtml(text);
+		return DOMPurify.sanitize(marked.parse(String(text), { gfm: true, breaks: true }), { USE_PROFILES: { html: true }, FORBID_TAGS: ['img', 'style', 'form'], FORBID_ATTR: ['style'] });
+	}
 	function render() {
 		const chat = activeChat();
 		$('#headerTitle').textContent = chat ? chat.title : 'New conversation';
@@ -60,7 +67,7 @@
 		if (!chat || !chat.messages.length) {
 			$('#content').innerHTML = `<section class="welcome"><div class="eyebrow">A quieter kind of intelligence</div><h1>Good ideas start<br>with a <em>conversation.</em></h1><p>Your own little corner to ask questions, work through ideas, and see where curiosity takes you.</p><div class="prompts-label">A little inspiration</div><div class="prompts"><button class="prompt" data-prompt="Help me brainstorm ideas for a creative project."><span class="prompt-icon">&#10035;</span><strong>Find a fresh perspective</strong><small>Brainstorm something new</small></button><button class="prompt" data-prompt="Explain a complex topic to me in simple terms."><span class="prompt-icon">&#9671;</span><strong>Learn something new</strong><small>Make sense of a big idea</small></button><button class="prompt" data-prompt="Help me write a thoughtful message."><span class="prompt-icon">&#9998;</span><strong>Find the right words</strong><small>Write, edit, or refine</small></button><button class="prompt" data-prompt="Help me break down a problem step by step."><span class="prompt-icon">&#8599;</span><strong>Think it through</strong><small>Work through a problem</small></button></div></section>`;
 		} else {
-			$('#content').innerHTML = '<div class="messages">' + chat.messages.map(message => `<article class="message ${message.role === 'user' ? 'user' : 'assistant'}"><div class="avatar">${message.role === 'user' ? 'Y' : 'p'}</div><div><div class="message-head">${message.role === 'user' ? 'You' : message.provider === 'xAI' ? 'xAI' : 'Pi Chat'}<span>${message.role === 'user' ? '' : escapeHtml(message.model || chat.model || state.model)}</span></div><div class="message-body">${escapeHtml(message.content)}</div></div></article>`).join('') + (pendingId === chat.id && !streamingReply ? '<article class="message"><div class="avatar">p</div><div><div class="message-head">Pi Chat</div><div class="message-body thinking">Thinking...</div></div></article>' : '') + '</div>';
+			$('#content').innerHTML = '<div class="messages">' + chat.messages.map(message => `<article class="message ${message.role === 'user' ? 'user' : 'assistant'}"><div class="avatar">${message.role === 'user' ? 'Y' : 'p'}</div><div><div class="message-head">${message.role === 'user' ? 'You' : message.provider === 'xAI' ? 'xAI' : 'Pi Chat'}<span>${message.role === 'user' ? '' : escapeHtml(message.model || chat.model || state.model)}</span></div><div class="message-body ${message.role === 'user' ? '' : 'markdown'}">${message.role === 'user' ? escapeHtml(message.content) : renderMarkdown(message.content)}</div></div></article>`).join('') + (pendingId === chat.id && !streamingReply ? '<article class="message"><div class="avatar">p</div><div><div class="message-head">Pi Chat</div><div class="message-body thinking">Thinking...</div></div></article>' : '') + '</div>';
 		}
 		$('#sendButton').disabled = !!pendingId;
 		$('#conversation').scrollTop = $('#conversation').scrollHeight;
@@ -179,7 +186,7 @@
 					streamingReply.content += text;
 					if (state.activeId === chat.id) {
 						const conversation = $('#conversation'), nearBottom = conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight < 80;
-						const bodies = $('#content').querySelectorAll('.message-body'); bodies[bodies.length - 1].textContent = streamingReply.content;
+						const bodies = $('#content').querySelectorAll('.message-body'); bodies[bodies.length - 1].innerHTML = renderMarkdown(streamingReply.content);
 						if (nearBottom) conversation.scrollTop = conversation.scrollHeight;
 					}
 				}

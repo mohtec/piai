@@ -199,6 +199,12 @@ async fn main() {
         .expect("failed to create HTTP client");
     let app = Router::new()
         .route("/", get(|| async { Html(include_str!("../static/index.html")) }))
+        .route("/vendor/marked.umd.js", get(|| async {
+            ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], include_str!("../static/vendor/marked.umd.js"))
+        }))
+        .route("/vendor/purify.min.js", get(|| async {
+            ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], include_str!("../static/vendor/purify.min.js"))
+        }))
         .route("/api/chat", post(chat))
         .route("/api/xai/chat", post(xai_chat))
         .route("/api/models", post(models))
