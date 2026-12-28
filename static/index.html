@@ -18,6 +18,7 @@
 		dialog{border:0;border-radius:8px;padding:0;width:min(460px,calc(100% - 32px));color:var(--ink);box-shadow:0 20px 70px #16282035}dialog::backdrop{background:#172a23a3}.dialog-inner{padding:27px}.dialog-top{display:flex;align-items:start;justify-content:space-between;gap:10px}.dialog-top h2{font-family:'DM Serif Display',Georgia,serif;font-size:27px;font-weight:400;margin:0}.close{border:0;background:none;font-size:24px;color:#819086;line-height:1}.dialog-description{font-size:13px;color:#77867b;line-height:1.6;margin:8px 0 24px}.field{display:block;font-size:12px;font-weight:700;margin:17px 0}.field input{display:block;width:100%;border:1px solid #dbe3da;border-radius:5px;height:42px;padding:0 11px;margin-top:8px;color:#2a3b30;background:white}.field small{display:block;color:#89968c;font-size:11px;font-weight:400;line-height:1.5;margin-top:6px}.dialog-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:24px}.secondary,.primary{border-radius:5px;padding:10px 14px;font-size:12px;font-weight:700}.secondary{border:1px solid #dbe4db;background:#fff;color:#405649}.primary{border:1px solid #2b493a;background:#2b493a;color:#fff}.connection-result{font-size:12px;line-height:1.5;color:#52785d;overflow-wrap:anywhere}.connection-result.bad{color:#a4523a}
 		@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}.sidebar{position:fixed;z-index:5;top:0;bottom:0;left:0;width:260px;transform:translateX(-100%);transition:transform .2s}.app.menu-open .sidebar{transform:translateX(0)}.app.menu-open .mobile-backdrop{display:block;position:fixed;inset:0;background:#172a2370;z-index:4}.menu-button{display:block}.topbar{height:66px;min-height:66px;padding:0 18px}.top-subtitle{display:none}.content{padding:25px 20px}.welcome{margin-top:45px}.welcome h1{font-size:38px}.prompts-label{margin-top:35px}.composer-wrap{padding:0 16px 14px}.composer-note{font-size:9px}.status{font-size:11px}}
 		@media(max-width:380px){.prompts{grid-template-columns:1fr}.prompt{min-height:65px}.prompt-icon{display:inline;margin-right:8px}.prompt small{margin-left:25px}.welcome h1{font-size:34px}}
+		.fallback-toggle{display:flex;align-items:center;gap:8px;margin-top:22px;font-size:12px;font-weight:700}.fallback-toggle input{width:16px;height:16px;accent-color:#2b493a}.fallback-details{font-size:11px;line-height:1.5;color:#77867b;margin-top:8px}
 	</style>
 </head>
 <body>
@@ -36,11 +37,11 @@
 		<div class="composer-wrap"><div class="composer-inner"><div id="error" class="error" role="alert"></div><form class="composer" id="chatForm"><textarea id="messageInput" rows="1" placeholder="Ask anything..." aria-label="Message" required></textarea><button class="send" id="sendButton" type="submit" title="Send message" aria-label="Send message">&#8593;</button></form><div class="composer-note"><span id="modelNote">Model: llama3.2:1b</span><span>Running on your network</span></div></div></div>
 	</main>
 </div>
-<dialog id="settings"><form method="dialog" class="dialog-inner" id="settingsForm"><div class="dialog-top"><h2>Connection settings</h2><button class="close" value="cancel" formnovalidate aria-label="Close settings">&times;</button></div><p class="dialog-description">Connect to the AI server running on your Raspberry Pi.</p><label class="field">Discovered servers<select id="servers" style="display:block;width:100%;height:42px;margin-top:8px;padding:0 11px;border:1px solid #dbe3da;border-radius:5px;background:white;color:#2a3b30"><option value="">Select a server</option></select></label><button class="secondary" id="discoverServers" type="button">Search network</button><div class="connection-result" id="discoveryResult" role="status"></div><label class="field">API base URL<input id="baseUrl" type="url" placeholder="http://raspberrypi.local:11435/v1" required><small>Select a discovered Pi, or enter an OpenAI-compatible API URL.</small></label><label class="field">Model name<input id="model" list="availableModels" placeholder="llama3.2:1b" required><datalist id="availableModels"></datalist><small>Select or enter the exact name of a model installed on your Pi.</small></label><div class="connection-result" id="connectionResult" role="status"></div><div class="dialog-actions"><button class="secondary" id="testConnection" type="button">Test connection</button><button class="primary" id="saveSettings" type="submit" value="save">Save settings</button></div></form></dialog>
+<dialog id="settings"><form method="dialog" class="dialog-inner" id="settingsForm"><div class="dialog-top"><h2>Connection settings</h2><button class="close" value="cancel" formnovalidate aria-label="Close settings">&times;</button></div><p class="dialog-description">Connect to the AI server running on your Raspberry Pi.</p><label class="field">Discovered servers<select id="servers" style="display:block;width:100%;height:42px;margin-top:8px;padding:0 11px;border:1px solid #dbe3da;border-radius:5px;background:white;color:#2a3b30"><option value="">Select a server</option></select></label><button class="secondary" id="discoverServers" type="button">Search network</button><div class="connection-result" id="discoveryResult" role="status"></div><label class="field">API base URL<input id="baseUrl" type="url" placeholder="http://raspberrypi.local:11435/v1" required><small>Select a discovered Pi, or enter an OpenAI-compatible API URL.</small></label><label class="field">Model name<input id="model" list="availableModels" placeholder="llama3.2:1b" required><datalist id="availableModels"></datalist><small>Select or enter the exact name of a model installed on your Pi.</small></label><div class="connection-result" id="connectionResult" role="status"></div><label class="fallback-toggle"><input id="xaiEnabled" type="checkbox"> Use xAI when the local AI is unavailable</label><div id="xaiSettings" hidden><p class="fallback-details">Your conversation will be sent to xAI when fallback is used. xAI charges may apply.</p><label class="field">xAI model<input id="xaiModel" placeholder="grok-3-mini" required disabled><small>The xAI API key is configured in the app's .env file.</small></label></div><div class="dialog-actions"><button class="secondary" id="testConnection" type="button">Test connection</button><button class="primary" id="saveSettings" type="submit" value="save">Save settings</button></div></form></dialog>
 <script>
 	const $ = (selector) => document.querySelector(selector);
 	const storageKey = 'pi-chat-v1';
-	const defaults = { baseUrl: 'http://raspberrypi.local:11434/v1', model: 'llama3.2:1b', chats: [], activeId: null };
+	const defaults = { baseUrl: 'http://raspberrypi.local:11434/v1', model: 'llama3.2:1b', xaiEnabled: false, xaiModel: 'grok-3-mini', chats: [], activeId: null };
 	let state;
 	try { state = { ...defaults, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { state = { ...defaults }; }
 	if (!Array.isArray(state.chats)) state.chats = [];
@@ -59,7 +60,7 @@
 		if (!chat || !chat.messages.length) {
 			$('#content').innerHTML = `<section class="welcome"><div class="eyebrow">A quieter kind of intelligence</div><h1>Good ideas start<br>with a <em>conversation.</em></h1><p>Your own little corner to ask questions, work through ideas, and see where curiosity takes you.</p><div class="prompts-label">A little inspiration</div><div class="prompts"><button class="prompt" data-prompt="Help me brainstorm ideas for a creative project."><span class="prompt-icon">&#10035;</span><strong>Find a fresh perspective</strong><small>Brainstorm something new</small></button><button class="prompt" data-prompt="Explain a complex topic to me in simple terms."><span class="prompt-icon">&#9671;</span><strong>Learn something new</strong><small>Make sense of a big idea</small></button><button class="prompt" data-prompt="Help me write a thoughtful message."><span class="prompt-icon">&#9998;</span><strong>Find the right words</strong><small>Write, edit, or refine</small></button><button class="prompt" data-prompt="Help me break down a problem step by step."><span class="prompt-icon">&#8599;</span><strong>Think it through</strong><small>Work through a problem</small></button></div></section>`;
 		} else {
-			$('#content').innerHTML = '<div class="messages">' + chat.messages.map(message => `<article class="message ${message.role === 'user' ? 'user' : 'assistant'}"><div class="avatar">${message.role === 'user' ? 'Y' : 'p'}</div><div><div class="message-head">${message.role === 'user' ? 'You' : 'Pi Chat'}<span>${message.role === 'user' ? '' : escapeHtml(chat.model || state.model)}</span></div><div class="message-body">${escapeHtml(message.content)}</div></div></article>`).join('') + (pendingId === chat.id && !streamingReply ? '<article class="message"><div class="avatar">p</div><div><div class="message-head">Pi Chat</div><div class="message-body thinking">Thinking...</div></div></article>' : '') + '</div>';
+			$('#content').innerHTML = '<div class="messages">' + chat.messages.map(message => `<article class="message ${message.role === 'user' ? 'user' : 'assistant'}"><div class="avatar">${message.role === 'user' ? 'Y' : 'p'}</div><div><div class="message-head">${message.role === 'user' ? 'You' : message.provider === 'xAI' ? 'xAI' : 'Pi Chat'}<span>${message.role === 'user' ? '' : escapeHtml(message.model || chat.model || state.model)}</span></div><div class="message-body">${escapeHtml(message.content)}</div></div></article>`).join('') + (pendingId === chat.id && !streamingReply ? '<article class="message"><div class="avatar">p</div><div><div class="message-head">Pi Chat</div><div class="message-body thinking">Thinking...</div></div></article>' : '') + '</div>';
 		}
 		$('#sendButton').disabled = !!pendingId;
 		$('#conversation').scrollTop = $('#conversation').scrollHeight;
@@ -105,12 +106,14 @@
 		$('#connectionResult').className = 'connection-result';
 	});
 	$('#discoverServers').addEventListener('click', discoverServers);
-	$('#openSettings').addEventListener('click', () => { $('#baseUrl').value = state.baseUrl; $('#model').value = state.model; $('#connectionResult').textContent = ''; $('#app').classList.remove('menu-open'); $('#settings').showModal(); discoverServers(); });
-	$('#settingsForm').addEventListener('submit', event => { if (event.submitter.value !== 'save') return; const baseUrl = $('#baseUrl').value.trim().replace(/\/+$/, ''); if (baseUrl !== state.baseUrl) setStatus('Not checked'); state.baseUrl = baseUrl; state.model = $('#model').value.trim(); persist(); render(); });
+	function updateXaiSettings() { const enabled = $('#xaiEnabled').checked; $('#xaiSettings').hidden = !enabled; $('#xaiModel').disabled = !enabled; }
+	$('#xaiEnabled').addEventListener('change', updateXaiSettings);
+	$('#openSettings').addEventListener('click', () => { $('#baseUrl').value = state.baseUrl; $('#model').value = state.model; $('#xaiEnabled').checked = state.xaiEnabled; $('#xaiModel').value = state.xaiModel; updateXaiSettings(); $('#connectionResult').textContent = ''; $('#app').classList.remove('menu-open'); $('#settings').showModal(); discoverServers(); });
+	$('#settingsForm').addEventListener('submit', event => { if (event.submitter.value !== 'save') return; const baseUrl = $('#baseUrl').value.trim().replace(/\/+$/, ''); if (baseUrl !== state.baseUrl) setStatus('Not checked'); state.baseUrl = baseUrl; state.model = $('#model').value.trim(); state.xaiEnabled = $('#xaiEnabled').checked; state.xaiModel = $('#xaiModel').value.trim() || 'grok-3-mini'; persist(); render(); });
 	async function request(path, body) { const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!response.ok) throw new Error(await response.text() || `Request failed (${response.status})`); return response.json(); }
-	async function streamChat(body, onText) {
-		const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-		if (!response.ok) throw new Error(await response.text() || `Request failed (${response.status})`);
+	async function streamChat(body, onText, endpoint = '/api/chat') {
+		const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		if (!response.ok) { const error = new Error(await response.text() || `Request failed (${response.status})`); error.status = response.status; throw error; }
 		if (!response.body) throw new Error('Streaming is not supported by this browser.');
 		const reader = response.body.getReader(), decoder = new TextDecoder();
 		let buffer = '', data = [], finished = false;
@@ -144,6 +147,15 @@
 			}
 		} finally { await reader.cancel().catch(() => {}); }
 	}
+	async function streamWithFallback(localRequest, backup, onText, onBackup) {
+		try { await streamChat(localRequest, onText); }
+		catch (error) {
+			if (error.status !== 503 || !backup.enabled) throw error;
+			if (!backup.model) throw new Error('Local AI is unavailable. Enter an xAI model in connection settings.');
+			onBackup();
+			await streamChat({ model: backup.model, messages: localRequest.messages }, onText, '/api/xai/chat');
+		}
+	}
 	$('#testConnection').addEventListener('click', async () => {
 		const button = $('#testConnection'); button.disabled = true; $('#connectionResult').className = 'connection-result'; $('#connectionResult').textContent = 'Connecting...';
 		try { const result = await request('/api/models', { base_url: $('#baseUrl').value }); const count = Array.isArray(result.data) ? result.data.length : null; $('#connectionResult').textContent = count === null ? 'Connected to the model server.' : `Connected. ${count} model${count === 1 ? '' : 's'} available.`; if ($('#baseUrl').value.trim().replace(/\/+$/, '') === state.baseUrl) setStatus('Connected', 'connected'); }
@@ -158,8 +170,11 @@
 		if (!chat) { chat = { id: crypto.randomUUID(), title: text.length > 35 ? text.slice(0, 35) + '...' : text, model: state.model, messages: [] }; state.chats.unshift(chat); state.activeId = chat.id; }
 		chat.messages.push({ role: 'user', content: text }); chat.model = state.model; $('#messageInput').value = ''; $('#messageInput').style.height = 'auto'; showError(''); pendingId = chat.id; persist(); render();
 		try {
-			await streamChat({ base_url: state.baseUrl, model: state.model, messages: chat.messages }, text => {
-				if (!streamingReply) { streamingReply = { role: 'assistant', content: '' }; chat.messages.push(streamingReply); streamingReply.content = text; if (state.activeId === chat.id) render(); }
+			let provider = 'local', responseModel = state.model;
+			const messages = chat.messages.map(message => ({ role: message.role, content: message.content }));
+			const backup = { enabled: state.xaiEnabled, model: state.xaiModel };
+			await streamWithFallback({ base_url: state.baseUrl, model: state.model, messages }, backup, text => {
+				if (!streamingReply) { streamingReply = { role: 'assistant', content: '', provider, model: responseModel }; chat.messages.push(streamingReply); streamingReply.content = text; if (state.activeId === chat.id) render(); }
 				else {
 					streamingReply.content += text;
 					if (state.activeId === chat.id) {
@@ -168,9 +183,9 @@
 						if (nearBottom) conversation.scrollTop = conversation.scrollHeight;
 					}
 				}
-			});
+			}, () => { provider = 'xAI'; responseModel = backup.model; setStatus('Using xAI', 'connected'); });
 			if (!streamingReply || !streamingReply.content.trim()) throw new Error('The model server returned an empty response.');
-			setStatus('Connected', 'connected');
+			setStatus(provider === 'xAI' ? 'Using xAI' : 'Connected', 'connected');
 		}
 		catch (error) { showError(error.message); setStatus('Connection issue', 'failed'); }
 		finally { pendingId = null; streamingReply = null; persist(); render(); $('#messageInput').focus(); }

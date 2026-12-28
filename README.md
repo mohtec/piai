@@ -8,6 +8,12 @@ Install Rust, then run `cargo run` and open <http://127.0.0.1:3000>. The app lis
 
 Open **Connection settings** to search for Pi Chat backends on the local network. Select a server and one of its installed models, then save the settings. You can also enter an OpenAI-compatible API URL and model manually.
 
+## Optional xAI fallback
+
+Put your xAI key in `.env` in the project root as `XAI_API_KEY=your-key` before starting the desktop app. If `.env` does not exist, create it using `.env.example` as a template. Restart the app after changing the key. An existing `XAI_API_KEY` environment variable takes precedence over `.env`.
+
+In **Connection settings**, enable **Use xAI when the local AI is unavailable** and select a model available to your account. The app attempts the local model first; if its server cannot be reached or reports that its upstream is unavailable, the conversation is sent to xAI over HTTPS. This can incur xAI charges and sends the conversation outside your network. Responses are labeled with their provider. Model errors and interrupted streams do not trigger fallback. The key stays on the desktop server and is not sent to the browser or Pi. Keep `.env` private; Git ignores it.
+
 ## Raspberry Pi backend
 
 1. Install Rust and Ollama on the Pi. Start Ollama and pull a model suitable for the Pi's memory, for example `ollama pull llama3.2:1b`.
@@ -20,4 +26,4 @@ Discovery requires mDNS multicast on the local network (UDP 5353), and the backe
 
 The Pi backend listens on all network interfaces without authentication or encryption. Restrict its port to a trusted network using a firewall; anyone who can reach it can use the model. mDNS discovery is unauthenticated, so verify the selected server's address before sending sensitive messages. Plain HTTP does not encrypt traffic on your network.
 
-The app uses the OpenAI-compatible `/models` and streaming `/chat/completions` endpoints. The first response may take a while on a Raspberry Pi. The app does not currently support API keys. Use the same browser and browser profile to access saved conversations; clearing browser data removes them.
+The app uses the OpenAI-compatible `/models` and streaming `/chat/completions` endpoints. The first response may take a while on a Raspberry Pi. Use the same browser and browser profile to access saved conversations; clearing browser data removes them.

@@ -29,7 +29,7 @@ function launch(file, environment, ready) {
 async function checkBrowserParser() {
     const html = fs.readFileSync(path.join(root, 'static/index.html'), 'utf8');
     const start = html.indexOf('\tasync function streamChat(');
-    const end = html.indexOf("\n\t$('#testConnection')", start);
+    const end = html.indexOf('\n\tasync function streamWithFallback(', start);
     assert(start >= 0 && end > start, 'streamChat function not found');
     const source = html.slice(start, end).trim();
     let responseBody;
@@ -59,8 +59,53 @@ async function checkBrowserParser() {
     await assert.rejects(streamChat({}, () => {}), /invalid streaming response/);
 }
 
+async function checkFallback() {
+    const html = fs.readFileSync(path.join(root, 'static/index.html'), 'utf8');
+    const start = html.indexOf('\tasync function streamWithFallback(');
+    const end = html.indexOf("\n\t$('#testConnection')", start);
+    assert(start >= 0 && end > start, 'streamWithFallback function not found');
+    let localError;
+    const calls = [];
+    const streamChat = async (body, onText, endpoint) => {
+        calls.push({ body, endpoint });
+        if (!endpoint && localError) throw localError;
+        onText(endpoint ? 'backup reply' : 'local reply');
+    };
+    const streamWithFallback = vm.runInNewContext(`(${html.slice(start, end).trim()})`, { streamChat });
+    const local = { base_url: 'http://local/v1', model: 'local-model', messages: [{ role: 'user', content: 'hello' }] };
+    const backup = { enabled: true, model: 'test-model' };
+    let text = '', switched = false;
+    localError = Object.assign(new Error('unavailable'), { status: 503 });
+    await streamWithFallback(local, backup, value => { text += value; }, () => { switched = true; });
+    assert.equal(text, 'backup reply');
+    assert.equal(switched, true);
+    assert.equal(calls[0].body.api_key, undefined);
+    assert.equal(calls[1].endpoint, '/api/xai/chat');
+    assert.equal(calls[1].body.api_key, undefined);
+    assert.equal(calls[1].body.messages, local.messages);
+    calls.length = 0;
+    await assert.rejects(streamWithFallback(local, { ...backup, enabled: false }, () => {}, () => {}), /unavailable/);
+    assert.equal(calls.length, 1);
+    calls.length = 0;
+    await assert.rejects(streamWithFallback(local, { ...backup, model: '' }, () => {}, () => {}), /Enter an xAI model/);
+    assert.equal(calls.length, 1);
+    calls.length = 0;
+    localError = Object.assign(new Error('bad model'), { status: 502 });
+    await assert.rejects(streamWithFallback(local, backup, () => {}, () => {}), /bad model/);
+    assert.equal(calls.length, 1);
+    calls.length = 0;
+    localError = new Error('stream interrupted');
+    await assert.rejects(streamWithFallback(local, backup, () => {}, () => {}), /stream interrupted/);
+    assert.equal(calls.length, 1);
+}
+
 async function main() {
     await checkBrowserParser();
+    await checkFallback();
+    if (process.argv.includes('--unit')) {
+        console.log('Streaming parser and xAI fallback unit checks passed.');
+        return;
+    }
     let upstreamResponse;
     const mock = http.createServer((request, response) => {
         let body = '';
@@ -106,7 +151,7 @@ async function main() {
         assert.match(rest, / world/);
         assert.match(rest, /\[DONE\]/);
         const failure = await send('error');
-        assert.equal(failure.status, 502);
+        assert.equal(failure.status, 503);
         assert.match(await failure.text(), /offline/);
         console.log('Streaming checks passed: incremental relay, browser parsing, interrupted streams, and upstream errors.');
     } finally {
