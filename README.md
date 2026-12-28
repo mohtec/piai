@@ -1,0 +1,23 @@
+# Pi Chat
+
+A local Rust chat application for an OpenAI-compatible AI server on your network. Conversations and connection settings are stored in your browser's local storage; messages are sent to the configured model server.
+
+## Run
+
+Install Rust, then run `cargo run` and open <http://127.0.0.1:3000>. The app listens only on this computer's loopback interface.
+
+Open **Connection settings** to search for Pi Chat backends on the local network. Select a server and one of its installed models, then save the settings. You can also enter an OpenAI-compatible API URL and model manually.
+
+## Raspberry Pi backend
+
+1. Install Rust and Ollama on the Pi. Start Ollama and pull a model suitable for the Pi's memory, for example `ollama pull llama3.2:1b`.
+2. Copy the `pi-backend` directory to the Pi. In that directory, run `cargo run --release`.
+3. Keep the backend running. On the computer running Pi Chat, open **Connection settings**, select the discovered Pi and model, and save.
+
+The backend advertises `_pichat._tcp.local.` via mDNS and forwards requests to Ollama at `http://127.0.0.1:11434`. Set `OLLAMA_URL` on the Pi to use another Ollama address, or `PI_CHAT_PORT` to change the backend's port (default `11435`). Ollama itself does not need to be exposed to the network. The Pi backend is a relay; it does not install or run the model itself.
+
+Discovery requires mDNS multicast on the local network (UDP 5353), and the backend's TCP port must be reachable. Some Wi-Fi networks block multicast or isolate clients. In that case, enter `http://<pi-ip>:11435/v1` manually. Discovery finds Pi Chat backends, not arbitrary AI servers.
+
+The Pi backend listens on all network interfaces without authentication or encryption. Restrict its port to a trusted network using a firewall; anyone who can reach it can use the model. mDNS discovery is unauthenticated, so verify the selected server's address before sending sensitive messages. Plain HTTP does not encrypt traffic on your network.
+
+The app uses the OpenAI-compatible `/models` and `/chat/completions` endpoints. Responses are not streamed and may take a while on a Raspberry Pi. The app does not currently support API keys. Use the same browser and browser profile to access saved conversations; clearing browser data removes them.

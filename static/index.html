@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Pi Chat</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+	<style>
+		:root{color-scheme:light;--ink:#202a27;--green-dark:#1b3029;--paper:#f8f9f6;--line:#e4e9e3;--font:'DM Sans',sans-serif}
+		*{box-sizing:border-box}body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper)}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #d67954;outline-offset:3px}button:disabled{cursor:not-allowed;opacity:.5}
+		.app{display:grid;grid-template-columns:260px minmax(0,1fr);height:100dvh;min-height:500px;overflow:hidden}.sidebar{background:var(--green-dark);color:#eaf1eb;padding:28px 18px 18px;display:flex;flex-direction:column;min-height:0}.brand{display:flex;align-items:center;gap:11px;padding:0 6px 30px}.brand-mark{width:34px;height:34px;display:grid;place-items:center;background:#d7e9d8;color:#264036;border-radius:8px;font-size:19px;font-weight:700}.brand-name{font-size:17px;font-weight:700;letter-spacing:0}.brand-small{display:block;color:#9eafa5;font-size:11px;font-weight:500;margin-top:1px}.new-chat{width:100%;height:44px;background:#dbe9d8;border:0;border-radius:6px;color:#213b30;font-weight:700;text-align:left;padding:0 14px;display:flex;align-items:center;gap:10px}.new-chat span{font-size:20px;font-weight:400}.section-label{color:#90a69a;font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:0;margin:35px 9px 13px}.history{overflow:auto;flex:1;min-height:0}.history-empty{color:#9baea2;font-size:12px;padding:0 9px;line-height:1.6}.history-item{display:flex;align-items:center;border-radius:6px;margin-bottom:4px}.history-item.active{background:#334b40}.history-select{min-width:0;flex:1;border:0;color:#dbe5dc;background:transparent;text-align:left;padding:11px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.history-select::before{content:'\25A1';margin-right:10px;color:#a8bbad}.delete-chat{background:none;color:#a8bbad;border:0;font-size:19px;width:32px;height:36px;opacity:0}.history-item:hover .delete-chat,.delete-chat:focus-visible,.history-item.active .delete-chat{opacity:1}.sidebar-footer{border-top:1px solid #40554a;padding:17px 5px 0}.settings-button{width:100%;display:flex;align-items:center;gap:11px;padding:8px 3px;border:0;background:none;color:#dce7de;text-align:left;font-size:13px}.settings-icon{font-size:20px;color:#aec4b3}.settings-button small{display:block;font-size:11px;color:#9aafa1;margin-top:3px}.settings-arrow{margin-left:auto;font-size:18px;color:#91a99a}
+		.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(ellipse at 70% 8%,#f2f6ef 0,transparent 42%),var(--paper)}.topbar{height:74px;min-height:74px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 38px;gap:15px}.top-title{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top-subtitle{color:#94a098;font-size:11px;margin-top:4px}.status{display:flex;align-items:center;gap:7px;color:#738078;font-size:12px;white-space:nowrap}.status-dot{width:7px;height:7px;border-radius:50%;background:#c9a15d}.status.connected .status-dot{background:#65a575}.status.failed .status-dot{background:#cf765b}.menu-button{display:none;border:0;background:none;color:var(--ink);font-size:22px;padding:4px}.top-left{display:flex;align-items:center;gap:12px;min-width:0}
+		.conversation{flex:1;overflow:auto;min-height:0}.content{max-width:780px;margin:0 auto;padding:34px 32px}.welcome{max-width:650px;margin:clamp(35px,10vh,115px) auto 0}.eyebrow{display:flex;align-items:center;gap:8px;color:#708579;font-size:11px;font-weight:700;text-transform:uppercase}.eyebrow:before{content:'';height:7px;width:7px;border-radius:50%;background:#d88b66}.welcome h1{font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:46px;line-height:1.08;letter-spacing:0;margin:20px 0 14px}.welcome h1 em{font-weight:400;color:#779882}.welcome p{font-size:15px;line-height:1.7;color:#78857d;max-width:430px;margin:0}.prompts-label{font-size:10px;text-transform:uppercase;font-weight:700;color:#9ba79e;margin:50px 0 13px}.prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.prompt{min-height:89px;border:1px solid #e1e8e0;border-radius:6px;background:#fff;text-align:left;padding:15px;color:#35473d}.prompt:hover{border-color:#a6c1aa;background:#fbfdfb}.prompt-icon{color:#d4805d;font-size:17px;display:block;margin-bottom:9px}.prompt strong{font-size:12px;font-weight:600}.prompt small{display:block;color:#94a198;font-size:11px;margin-top:4px}
+		.messages{display:flex;flex-direction:column;gap:25px;padding-top:10px}.message{display:grid;grid-template-columns:32px minmax(0,1fr);gap:13px;animation:arrive .2s ease-out}.avatar{height:32px;width:32px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;background:#e4ece4;color:#395e46}.message.user .avatar{background:#edddd3;color:#9b5b3f}.message-head{font-size:12px;font-weight:700;padding-top:2px}.message-head span{font-weight:400;color:#a3ada5;margin-left:7px}.message-body{font-size:14px;line-height:1.75;color:#435249;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}.thinking{color:#8e9b91}.error{background:#fff3ed;color:#9a4e38;border:1px solid #f1d8cc;border-radius:6px;padding:12px 14px;font-size:12px;line-height:1.5;margin:16px 0;overflow-wrap:anywhere}.error:empty{display:none}@keyframes arrive{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+		.composer-wrap{padding:0 32px 21px}.composer-inner{max-width:716px;margin:auto}.composer{border:1px solid #dce5db;background:#fff;border-radius:8px;box-shadow:0 7px 25px #263e2c0a;display:flex;align-items:flex-end;gap:10px;padding:12px}.composer textarea{resize:none;flex:1;min-width:0;min-height:25px;max-height:160px;border:0;outline:0;padding:4px 5px;font-size:13px;line-height:1.5;color:var(--ink);background:transparent}.composer textarea::placeholder{color:#a5afa7}.send{border:0;width:36px;height:36px;border-radius:6px;background:#2c4b3b;color:white;font-size:19px;flex-shrink:0}.composer-note{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#a3afa5;margin:10px 3px 0}.composer-note span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mobile-backdrop{display:none}
+		dialog{border:0;border-radius:8px;padding:0;width:min(460px,calc(100% - 32px));color:var(--ink);box-shadow:0 20px 70px #16282035}dialog::backdrop{background:#172a23a3}.dialog-inner{padding:27px}.dialog-top{display:flex;align-items:start;justify-content:space-between;gap:10px}.dialog-top h2{font-family:'DM Serif Display',Georgia,serif;font-size:27px;font-weight:400;margin:0}.close{border:0;background:none;font-size:24px;color:#819086;line-height:1}.dialog-description{font-size:13px;color:#77867b;line-height:1.6;margin:8px 0 24px}.field{display:block;font-size:12px;font-weight:700;margin:17px 0}.field input{display:block;width:100%;border:1px solid #dbe3da;border-radius:5px;height:42px;padding:0 11px;margin-top:8px;color:#2a3b30;background:white}.field small{display:block;color:#89968c;font-size:11px;font-weight:400;line-height:1.5;margin-top:6px}.dialog-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:24px}.secondary,.primary{border-radius:5px;padding:10px 14px;font-size:12px;font-weight:700}.secondary{border:1px solid #dbe4db;background:#fff;color:#405649}.primary{border:1px solid #2b493a;background:#2b493a;color:#fff}.connection-result{font-size:12px;line-height:1.5;color:#52785d;overflow-wrap:anywhere}.connection-result.bad{color:#a4523a}
+		@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}.sidebar{position:fixed;z-index:5;top:0;bottom:0;left:0;width:260px;transform:translateX(-100%);transition:transform .2s}.app.menu-open .sidebar{transform:translateX(0)}.app.menu-open .mobile-backdrop{display:block;position:fixed;inset:0;background:#172a2370;z-index:4}.menu-button{display:block}.topbar{height:66px;min-height:66px;padding:0 18px}.top-subtitle{display:none}.content{padding:25px 20px}.welcome{margin-top:45px}.welcome h1{font-size:38px}.prompts-label{margin-top:35px}.composer-wrap{padding:0 16px 14px}.composer-note{font-size:9px}.status{font-size:11px}}
+		@media(max-width:380px){.prompts{grid-template-columns:1fr}.prompt{min-height:65px}.prompt-icon{display:inline;margin-right:8px}.prompt small{margin-left:25px}.welcome h1{font-size:34px}}
+	</style>
+</head>
+<body>
+<div class="app" id="app">
+	<div class="mobile-backdrop" id="backdrop"></div>
+	<aside class="sidebar" aria-label="Chat navigation">
+		<div class="brand"><div class="brand-mark">p</div><div class="brand-name">pi chat<span class="brand-small">Your local AI space</span></div></div>
+		<button class="new-chat" id="newChat"><span>+</span> New conversation</button>
+		<div class="section-label">Your conversations</div>
+		<div class="history" id="history"></div>
+		<div class="sidebar-footer"><button class="settings-button" id="openSettings"><span class="settings-icon">&#9881;</span><span>Connection settings<small>Configure your model</small></span><span class="settings-arrow">&#8250;</span></button></div>
+	</aside>
+	<main class="main">
+		<header class="topbar"><div class="top-left"><button class="menu-button" id="menuButton" aria-label="Open navigation">&#9776;</button><div><div class="top-title" id="headerTitle">New conversation</div><div class="top-subtitle">A little space to think, create, and explore.</div></div></div><div class="status" id="status"><span class="status-dot"></span><span id="statusText">Not checked</span></div></header>
+		<div class="conversation" id="conversation"><div class="content" id="content"></div></div>
+		<div class="composer-wrap"><div class="composer-inner"><div id="error" class="error" role="alert"></div><form class="composer" id="chatForm"><textarea id="messageInput" rows="1" placeholder="Ask anything..." aria-label="Message" required></textarea><button class="send" id="sendButton" type="submit" title="Send message" aria-label="Send message">&#8593;</button></form><div class="composer-note"><span id="modelNote">Model: llama3.2:1b</span><span>Running on your network</span></div></div></div>
+	</main>
+</div>
+<dialog id="settings"><form method="dialog" class="dialog-inner" id="settingsForm"><div class="dialog-top"><h2>Connection settings</h2><button class="close" value="cancel" formnovalidate aria-label="Close settings">&times;</button></div><p class="dialog-description">Connect to the AI server running on your Raspberry Pi.</p><label class="field">Discovered servers<select id="servers" style="display:block;width:100%;height:42px;margin-top:8px;padding:0 11px;border:1px solid #dbe3da;border-radius:5px;background:white;color:#2a3b30"><option value="">Select a server</option></select></label><button class="secondary" id="discoverServers" type="button">Search network</button><div class="connection-result" id="discoveryResult" role="status"></div><label class="field">API base URL<input id="baseUrl" type="url" placeholder="http://raspberrypi.local:11435/v1" required><small>Select a discovered Pi, or enter an OpenAI-compatible API URL.</small></label><label class="field">Model name<input id="model" list="availableModels" placeholder="llama3.2:1b" required><datalist id="availableModels"></datalist><small>Select or enter the exact name of a model installed on your Pi.</small></label><div class="connection-result" id="connectionResult" role="status"></div><div class="dialog-actions"><button class="secondary" id="testConnection" type="button">Test connection</button><button class="primary" id="saveSettings" type="submit" value="save">Save settings</button></div></form></dialog>
+<script>
+	const $ = (selector) => document.querySelector(selector);
+	const storageKey = 'pi-chat-v1';
+	const defaults = { baseUrl: 'http://raspberrypi.local:11434/v1', model: 'llama3.2:1b', chats: [], activeId: null };
+	let state;
+	try { state = { ...defaults, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { state = { ...defaults }; }
+	if (!Array.isArray(state.chats)) state.chats = [];
+	let pendingId = null;
+	const persist = () => { try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { showError('Could not save your conversation in this browser. Check your browser storage settings.'); } };
+	const activeChat = () => state.chats.find(chat => chat.id === state.activeId);
+	const showError = (text) => { $('#error').textContent = text; };
+	const setStatus = (text, kind = '') => { $('#statusText').textContent = text; $('#status').className = 'status ' + kind; };
+	const escapeHtml = (text) => String(text).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+	function render() {
+		const chat = activeChat();
+		$('#headerTitle').textContent = chat ? chat.title : 'New conversation';
+		$('#modelNote').textContent = 'Model: ' + state.model;
+		$('#history').innerHTML = state.chats.length ? state.chats.map(item => `<div class="history-item ${item.id === state.activeId ? 'active' : ''}"><button class="history-select" data-id="${escapeHtml(item.id)}" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</button><button class="delete-chat" data-delete="${escapeHtml(item.id)}" title="Delete conversation" aria-label="Delete ${escapeHtml(item.title)}">&times;</button></div>`).join('') : '<div class="history-empty">Your conversations will appear here.</div>';
+		if (!chat || !chat.messages.length) {
+			$('#content').innerHTML = `<section class="welcome"><div class="eyebrow">A quieter kind of intelligence</div><h1>Good ideas start<br>with a <em>conversation.</em></h1><p>Your own little corner to ask questions, work through ideas, and see where curiosity takes you.</p><div class="prompts-label">A little inspiration</div><div class="prompts"><button class="prompt" data-prompt="Help me brainstorm ideas for a creative project."><span class="prompt-icon">&#10035;</span><strong>Find a fresh perspective</strong><small>Brainstorm something new</small></button><button class="prompt" data-prompt="Explain a complex topic to me in simple terms."><span class="prompt-icon">&#9671;</span><strong>Learn something new</strong><small>Make sense of a big idea</small></button><button class="prompt" data-prompt="Help me write a thoughtful message."><span class="prompt-icon">&#9998;</span><strong>Find the right words</strong><small>Write, edit, or refine</small></button><button class="prompt" data-prompt="Help me break down a problem step by step."><span class="prompt-icon">&#8599;</span><strong>Think it through</strong><small>Work through a problem</small></button></div></section>`;
+		} else {
+			$('#content').innerHTML = '<div class="messages">' + chat.messages.map(message => `<article class="message ${message.role === 'user' ? 'user' : 'assistant'}"><div class="avatar">${message.role === 'user' ? 'Y' : 'p'}</div><div><div class="message-head">${message.role === 'user' ? 'You' : 'Pi Chat'}<span>${message.role === 'user' ? '' : escapeHtml(chat.model || state.model)}</span></div><div class="message-body">${escapeHtml(message.content)}</div></div></article>`).join('') + (pendingId === chat.id ? '<article class="message"><div class="avatar">p</div><div><div class="message-head">Pi Chat</div><div class="message-body thinking">Thinking...</div></div></article>' : '') + '</div>';
+		}
+		$('#sendButton').disabled = !!pendingId;
+		$('#conversation').scrollTop = $('#conversation').scrollHeight;
+	}
+	function newChat() { state.activeId = null; showError(''); persist(); render(); $('#app').classList.remove('menu-open'); $('#messageInput').focus(); }
+	$('#newChat').addEventListener('click', newChat);
+	$('#menuButton').addEventListener('click', () => $('#app').classList.add('menu-open'));
+	$('#backdrop').addEventListener('click', () => $('#app').classList.remove('menu-open'));
+	$('#history').addEventListener('click', event => {
+		const remove = event.target.closest('[data-delete]');
+		const select = event.target.closest('[data-id]');
+		if (remove) {
+			if (!confirm('Delete this conversation?')) return;
+			state.chats = state.chats.filter(chat => chat.id !== remove.dataset.delete);
+			if (state.activeId === remove.dataset.delete) state.activeId = null;
+		} else if (select) state.activeId = select.dataset.id;
+		else return;
+		showError(''); persist(); render(); $('#app').classList.remove('menu-open');
+	});
+	$('#content').addEventListener('click', event => { const prompt = event.target.closest('[data-prompt]'); if (prompt) { $('#messageInput').value = prompt.dataset.prompt; $('#messageInput').focus(); } });
+	let discoveredServers = [];
+	async function discoverServers() {
+		const button = $('#discoverServers');
+		if (button.disabled) return;
+		button.disabled = true; $('#discoveryResult').className = 'connection-result'; $('#discoveryResult').textContent = 'Searching the local network...';
+		try {
+			const response = await fetch('/api/discover');
+			if (!response.ok) throw new Error(await response.text() || 'Discovery failed.');
+			discoveredServers = await response.json();
+			const select = $('#servers'); select.replaceChildren(new Option('Select a server', ''));
+			discoveredServers.forEach((server, index) => select.add(new Option(`${server.name} (${server.base_url})`, String(index))));
+			$('#discoveryResult').textContent = discoveredServers.length ? `Found ${discoveredServers.length} server${discoveredServers.length === 1 ? '' : 's'}.` : 'No Pi Chat backends found. Check the Pi backend and your network, or enter an address manually.';
+		} catch (error) { $('#discoveryResult').className = 'connection-result bad'; $('#discoveryResult').textContent = error.message; }
+		finally { button.disabled = false; }
+	}
+	$('#servers').addEventListener('change', event => {
+		if (event.target.value === '') return;
+		const server = discoveredServers[Number(event.target.value)];
+		$('#baseUrl').value = server.base_url;
+		$('#availableModels').replaceChildren(...server.models.map(model => new Option(model)));
+		if (server.models.length && !server.models.includes($('#model').value)) $('#model').value = server.models[0];
+		$('#connectionResult').textContent = server.models.length ? `${server.models.length} installed model${server.models.length === 1 ? '' : 's'} available.` : 'Connected, but no models are installed on this server.';
+		$('#connectionResult').className = 'connection-result';
+	});
+	$('#discoverServers').addEventListener('click', discoverServers);
+	$('#openSettings').addEventListener('click', () => { $('#baseUrl').value = state.baseUrl; $('#model').value = state.model; $('#connectionResult').textContent = ''; $('#app').classList.remove('menu-open'); $('#settings').showModal(); discoverServers(); });
+	$('#settingsForm').addEventListener('submit', event => { if (event.submitter.value !== 'save') return; const baseUrl = $('#baseUrl').value.trim().replace(/\/+$/, ''); if (baseUrl !== state.baseUrl) setStatus('Not checked'); state.baseUrl = baseUrl; state.model = $('#model').value.trim(); persist(); render(); });
+	async function request(path, body) { const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!response.ok) throw new Error(await response.text() || `Request failed (${response.status})`); return response.json(); }
+	$('#testConnection').addEventListener('click', async () => {
+		const button = $('#testConnection'); button.disabled = true; $('#connectionResult').className = 'connection-result'; $('#connectionResult').textContent = 'Connecting...';
+		try { const result = await request('/api/models', { base_url: $('#baseUrl').value }); const count = Array.isArray(result.data) ? result.data.length : null; $('#connectionResult').textContent = count === null ? 'Connected to the model server.' : `Connected. ${count} model${count === 1 ? '' : 's'} available.`; if ($('#baseUrl').value.trim().replace(/\/+$/, '') === state.baseUrl) setStatus('Connected', 'connected'); }
+		catch (error) { $('#connectionResult').className = 'connection-result bad'; $('#connectionResult').textContent = error.message; if ($('#baseUrl').value.trim().replace(/\/+$/, '') === state.baseUrl) setStatus('Connection failed', 'failed'); }
+		finally { button.disabled = false; }
+	});
+	$('#messageInput').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('#chatForm').requestSubmit(); } });
+	$('#messageInput').addEventListener('input', event => { event.target.style.height = 'auto'; event.target.style.height = Math.min(event.target.scrollHeight, 160) + 'px'; });
+	$('#chatForm').addEventListener('submit', async event => {
+		event.preventDefault(); const text = $('#messageInput').value.trim(); if (!text || pendingId) return;
+		let chat = activeChat();
+		if (!chat) { chat = { id: crypto.randomUUID(), title: text.length > 35 ? text.slice(0, 35) + '...' : text, model: state.model, messages: [] }; state.chats.unshift(chat); state.activeId = chat.id; }
+		chat.messages.push({ role: 'user', content: text }); chat.model = state.model; $('#messageInput').value = ''; $('#messageInput').style.height = 'auto'; showError(''); pendingId = chat.id; persist(); render();
+		try { const result = await request('/api/chat', { base_url: state.baseUrl, model: state.model, messages: chat.messages }); const reply = result.choices?.[0]?.message?.content; if (typeof reply !== 'string' || !reply.trim()) throw new Error('The model server returned an empty or unexpected response.'); chat.messages.push({ role: 'assistant', content: reply }); setStatus('Connected', 'connected'); }
+		catch (error) { showError(error.message); setStatus('Connection issue', 'failed'); }
+		finally { pendingId = null; persist(); render(); $('#messageInput').focus(); }
+	});
+	render();
+</script>
+</body>
+</html>
