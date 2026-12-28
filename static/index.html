@@ -45,6 +45,7 @@
 	try { state = { ...defaults, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { state = { ...defaults }; }
 	if (!Array.isArray(state.chats)) state.chats = [];
 	let pendingId = null;
+	let streamingReply = null;
 	const persist = () => { try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { showError('Could not save your conversation in this browser. Check your browser storage settings.'); } };
 	const activeChat = () => state.chats.find(chat => chat.id === state.activeId);
 	const showError = (text) => { $('#error').textContent = text; };
@@ -58,7 +59,7 @@
 		if (!chat || !chat.messages.length) {
 			$('#content').innerHTML = `<section class="welcome"><div class="eyebrow">A quieter kind of intelligence</div><h1>Good ideas start<br>with a <em>conversation.</em></h1><p>Your own little corner to ask questions, work through ideas, and see where curiosity takes you.</p><div class="prompts-label">A little inspiration</div><div class="prompts"><button class="prompt" data-prompt="Help me brainstorm ideas for a creative project."><span class="prompt-icon">&#10035;</span><strong>Find a fresh perspective</strong><small>Brainstorm something new</small></button><button class="prompt" data-prompt="Explain a complex topic to me in simple terms."><span class="prompt-icon">&#9671;</span><strong>Learn something new</strong><small>Make sense of a big idea</small></button><button class="prompt" data-prompt="Help me write a thoughtful message."><span class="prompt-icon">&#9998;</span><strong>Find the right words</strong><small>Write, edit, or refine</small></button><button class="prompt" data-prompt="Help me break down a problem step by step."><span class="prompt-icon">&#8599;</span><strong>Think it through</strong><small>Work through a problem</small></button></div></section>`;
 		} else {
-			$('#content').innerHTML = '<div class="messages">' + chat.messages.map(message => `<article class="message ${message.role === 'user' ? 'user' : 'assistant'}"><div class="avatar">${message.role === 'user' ? 'Y' : 'p'}</div><div><div class="message-head">${message.role === 'user' ? 'You' : 'Pi Chat'}<span>${message.role === 'user' ? '' : escapeHtml(chat.model || state.model)}</span></div><div class="message-body">${escapeHtml(message.content)}</div></div></article>`).join('') + (pendingId === chat.id ? '<article class="message"><div class="avatar">p</div><div><div class="message-head">Pi Chat</div><div class="message-body thinking">Thinking...</div></div></article>' : '') + '</div>';
+			$('#content').innerHTML = '<div class="messages">' + chat.messages.map(message => `<article class="message ${message.role === 'user' ? 'user' : 'assistant'}"><div class="avatar">${message.role === 'user' ? 'Y' : 'p'}</div><div><div class="message-head">${message.role === 'user' ? 'You' : 'Pi Chat'}<span>${message.role === 'user' ? '' : escapeHtml(chat.model || state.model)}</span></div><div class="message-body">${escapeHtml(message.content)}</div></div></article>`).join('') + (pendingId === chat.id && !streamingReply ? '<article class="message"><div class="avatar">p</div><div><div class="message-head">Pi Chat</div><div class="message-body thinking">Thinking...</div></div></article>' : '') + '</div>';
 		}
 		$('#sendButton').disabled = !!pendingId;
 		$('#conversation').scrollTop = $('#conversation').scrollHeight;
@@ -107,6 +108,42 @@
 	$('#openSettings').addEventListener('click', () => { $('#baseUrl').value = state.baseUrl; $('#model').value = state.model; $('#connectionResult').textContent = ''; $('#app').classList.remove('menu-open'); $('#settings').showModal(); discoverServers(); });
 	$('#settingsForm').addEventListener('submit', event => { if (event.submitter.value !== 'save') return; const baseUrl = $('#baseUrl').value.trim().replace(/\/+$/, ''); if (baseUrl !== state.baseUrl) setStatus('Not checked'); state.baseUrl = baseUrl; state.model = $('#model').value.trim(); persist(); render(); });
 	async function request(path, body) { const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!response.ok) throw new Error(await response.text() || `Request failed (${response.status})`); return response.json(); }
+	async function streamChat(body, onText) {
+		const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		if (!response.ok) throw new Error(await response.text() || `Request failed (${response.status})`);
+		if (!response.body) throw new Error('Streaming is not supported by this browser.');
+		const reader = response.body.getReader(), decoder = new TextDecoder();
+		let buffer = '', data = [], finished = false;
+		function lineReceived(line) {
+			if (line === '') {
+				if (!data.length) return;
+				const event = data.join('\n'); data = [];
+				if (event === '[DONE]') { finished = true; return; }
+				let chunk;
+				try { chunk = JSON.parse(event); } catch { throw new Error('The model server sent an invalid streaming response.'); }
+				if (chunk.error) throw new Error(chunk.error.message || 'The model server reported a streaming error.');
+				const text = chunk.choices?.[0]?.delta?.content;
+				if (typeof text === 'string' && text) onText(text);
+			} else if (line.startsWith('data:')) {
+				let value = line.slice(5); if (value.startsWith(' ')) value = value.slice(1); data.push(value);
+			} else if (line === 'data') data.push('');
+		}
+		try {
+			while (!finished) {
+				const { value, done } = await reader.read();
+				buffer += decoder.decode(value, { stream: !done });
+				let index;
+				while ((index = buffer.search(/[\r\n]/)) !== -1) {
+					if (buffer[index] === '\r' && index === buffer.length - 1 && !done) break;
+					const line = buffer.slice(0, index);
+					const length = buffer[index] === '\r' && buffer[index + 1] === '\n' ? 2 : 1;
+					buffer = buffer.slice(index + length); lineReceived(line);
+					if (finished) break;
+				}
+				if (done && !finished) throw new Error('The connection ended before the response was complete.');
+			}
+		} finally { await reader.cancel().catch(() => {}); }
+	}
 	$('#testConnection').addEventListener('click', async () => {
 		const button = $('#testConnection'); button.disabled = true; $('#connectionResult').className = 'connection-result'; $('#connectionResult').textContent = 'Connecting...';
 		try { const result = await request('/api/models', { base_url: $('#baseUrl').value }); const count = Array.isArray(result.data) ? result.data.length : null; $('#connectionResult').textContent = count === null ? 'Connected to the model server.' : `Connected. ${count} model${count === 1 ? '' : 's'} available.`; if ($('#baseUrl').value.trim().replace(/\/+$/, '') === state.baseUrl) setStatus('Connected', 'connected'); }
@@ -120,9 +157,23 @@
 		let chat = activeChat();
 		if (!chat) { chat = { id: crypto.randomUUID(), title: text.length > 35 ? text.slice(0, 35) + '...' : text, model: state.model, messages: [] }; state.chats.unshift(chat); state.activeId = chat.id; }
 		chat.messages.push({ role: 'user', content: text }); chat.model = state.model; $('#messageInput').value = ''; $('#messageInput').style.height = 'auto'; showError(''); pendingId = chat.id; persist(); render();
-		try { const result = await request('/api/chat', { base_url: state.baseUrl, model: state.model, messages: chat.messages }); const reply = result.choices?.[0]?.message?.content; if (typeof reply !== 'string' || !reply.trim()) throw new Error('The model server returned an empty or unexpected response.'); chat.messages.push({ role: 'assistant', content: reply }); setStatus('Connected', 'connected'); }
+		try {
+			await streamChat({ base_url: state.baseUrl, model: state.model, messages: chat.messages }, text => {
+				if (!streamingReply) { streamingReply = { role: 'assistant', content: '' }; chat.messages.push(streamingReply); streamingReply.content = text; if (state.activeId === chat.id) render(); }
+				else {
+					streamingReply.content += text;
+					if (state.activeId === chat.id) {
+						const conversation = $('#conversation'), nearBottom = conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight < 80;
+						const bodies = $('#content').querySelectorAll('.message-body'); bodies[bodies.length - 1].textContent = streamingReply.content;
+						if (nearBottom) conversation.scrollTop = conversation.scrollHeight;
+					}
+				}
+			});
+			if (!streamingReply || !streamingReply.content.trim()) throw new Error('The model server returned an empty response.');
+			setStatus('Connected', 'connected');
+		}
 		catch (error) { showError(error.message); setStatus('Connection issue', 'failed'); }
-		finally { pendingId = null; persist(); render(); $('#messageInput').focus(); }
+		finally { pendingId = null; streamingReply = null; persist(); render(); $('#messageInput').focus(); }
 	});
 	render();
 </script>

@@ -20,4 +20,4 @@ Discovery requires mDNS multicast on the local network (UDP 5353), and the backe
 
 The Pi backend listens on all network interfaces without authentication or encryption. Restrict its port to a trusted network using a firewall; anyone who can reach it can use the model. mDNS discovery is unauthenticated, so verify the selected server's address before sending sensitive messages. Plain HTTP does not encrypt traffic on your network.
 
-The app uses the OpenAI-compatible `/models` and `/chat/completions` endpoints. Responses are not streamed and may take a while on a Raspberry Pi. The app does not currently support API keys. Use the same browser and browser profile to access saved conversations; clearing browser data removes them.
+The app uses the OpenAI-compatible `/models` and streaming `/chat/completions` endpoints. The first response may take a while on a Raspberry Pi. The app does not currently support API keys. Use the same browser and browser profile to access saved conversations; clearing browser data removes them.

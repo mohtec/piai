@@ -1,4 +1,5 @@
 use axum::{
+    body::Body,
     extract::State,
     http::{header, StatusCode},
     response::{IntoResponse, Response},
@@ -19,16 +20,16 @@ async fn relay(response: Result<reqwest::Response, reqwest::Error>) -> Response 
     match response {
         Ok(response) => {
             let status = response.status();
-            match response.bytes().await {
-                Ok(body) => {
-                    (status, [(header::CONTENT_TYPE, "application/json")], body).into_response()
-                }
-                Err(error) => (
-                    StatusCode::BAD_GATEWAY,
-                    format!("Could not read Ollama response: {error}"),
-                )
-                    .into_response(),
+            let content_type = response.headers().get(header::CONTENT_TYPE).cloned();
+            let stream = futures_util::stream::try_unfold(response, |mut response| async move {
+                response.chunk().await.map(|chunk| chunk.map(|bytes| (bytes, response)))
+            });
+            let mut result = Response::new(Body::from_stream(stream));
+            *result.status_mut() = status;
+            if let Some(content_type) = content_type {
+                result.headers_mut().insert(header::CONTENT_TYPE, content_type);
             }
+            result
         }
         Err(error) => (
             StatusCode::BAD_GATEWAY,

@@ -580,6 +580,7 @@ name = "pi-chat"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "futures-util",
  "mdns-sd",
  "reqwest",
  "serde",

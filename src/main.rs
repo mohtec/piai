@@ -1,7 +1,8 @@
 use axum::{
+    body::Body,
     extract::State,
-    http::StatusCode,
-    response::Html,
+    http::{header, StatusCode},
+    response::{Html, Response},
     routing::{get, post},
     Json, Router,
 };
@@ -112,7 +113,7 @@ async fn models(
 async fn chat(
     State(client): State<reqwest::Client>,
     Json(request): Json<ChatRequest>,
-) -> Result<Json<Value>, (StatusCode, String)> {
+) -> Result<Response, (StatusCode, String)> {
     let url = api_url(&request.base_url, "chat/completions")?;
     if request.model.trim().is_empty() || request.messages.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "A model and at least one message are required".into()));
@@ -120,20 +121,28 @@ async fn chat(
 
     let response = client
         .post(url)
-        .json(&json!({ "model": request.model, "messages": request.messages, "stream": false }))
+        .json(&json!({ "model": request.model, "messages": request.messages, "stream": true }))
         .send()
         .await
         .map_err(|error| (StatusCode::BAD_GATEWAY, format!("Could not reach the model server: {error}")))?;
     let status = response.status();
-    let body = response.text().await.map_err(|error| {
-        (StatusCode::BAD_GATEWAY, format!("Could not read the model response: {error}"))
-    })?;
     if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
         return Err((StatusCode::BAD_GATEWAY, format!("Model server returned {status}: {body}")));
     }
-    let data: Value = serde_json::from_str(&body)
-        .map_err(|_| (StatusCode::BAD_GATEWAY, "Model server returned invalid JSON".into()))?;
-    Ok(Json(data))
+    let is_event_stream = response.headers().get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.split(';').next().is_some_and(|value| value.trim().eq_ignore_ascii_case("text/event-stream")));
+    if !is_event_stream {
+        return Err((StatusCode::BAD_GATEWAY, "Model server did not return an event stream".into()));
+    }
+    let stream = futures_util::stream::try_unfold(response, |mut response| async move {
+        response.chunk().await.map(|chunk| chunk.map(|bytes| (bytes, response)))
+    });
+    let mut result = Response::new(Body::from_stream(stream));
+    result.headers_mut().insert(header::CONTENT_TYPE, "text/event-stream".parse().unwrap());
+    result.headers_mut().insert(header::CACHE_CONTROL, "no-cache".parse().unwrap());
+    Ok(result)
 }
 
 #[tokio::main]
