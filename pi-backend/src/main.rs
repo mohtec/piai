@@ -269,8 +269,17 @@ async fn chat(State(state): State<AppState>, Json(mut body): Json<Value>) -> Res
     .await
 }
 
+fn load_env(path: &std::path::Path) -> Result<(), dotenvy::Error> {
+    match dotenvy::from_path(path) {
+        Ok(_) => Ok(()),
+        Err(dotenvy::Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    load_env(std::path::Path::new(".env"))?;
     let port: u16 = env::var("PI_CHAT_PORT")
         .unwrap_or_else(|_| "11435".into())
         .parse()?;
@@ -336,8 +345,39 @@ mod tests {
     use axum::{body::to_bytes, extract::Query, http::HeaderMap};
     use std::{
         collections::HashMap,
+        io::Write,
         sync::{Arc, Mutex},
     };
+
+    #[test]
+    fn env_file_loads_values_without_overriding_existing_environment() {
+        let path = std::env::temp_dir().join(format!("pi-chat-env-{}.env", std::process::id()));
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .unwrap();
+        writeln!(
+            file,
+            "PI_CHAT_ENV_TEST_LOADED=from-file\nPI_CHAT_ENV_TEST_EXISTING=from-file"
+        )
+        .unwrap();
+        std::env::set_var("PI_CHAT_ENV_TEST_EXISTING", "existing");
+        let result = load_env(&path);
+        let loaded = std::env::var("PI_CHAT_ENV_TEST_LOADED");
+        let existing = std::env::var("PI_CHAT_ENV_TEST_EXISTING");
+        std::env::remove_var("PI_CHAT_ENV_TEST_LOADED");
+        std::env::remove_var("PI_CHAT_ENV_TEST_EXISTING");
+        drop(file);
+        std::fs::write(&path, "PI_CHAT_ENV_TEST_INVALID='unterminated\n").unwrap();
+        let invalid = load_env(&path);
+        std::fs::remove_file(&path).unwrap();
+        result.unwrap();
+        assert_eq!(loaded.unwrap(), "from-file");
+        assert_eq!(existing.unwrap(), "existing");
+        assert!(invalid.is_err());
+        assert!(load_env(&path).is_ok());
+    }
 
     #[derive(Clone, Default)]
     struct MockState {

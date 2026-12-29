@@ -25,14 +25,15 @@ PI_CHAT_PORT=11435 OLLAMA_URL=http://127.0.0.1:11434 cargo run --release --locke
 
 ## Optional web search
 
-Obtain a Brave Search API key and configure it in the Pi backend's environment before starting the service:
+Obtain a Brave Search API key and put it in `pi-backend/.env` on the Pi:
 
-```sh
-export BRAVE_SEARCH_API_KEY='your-key'
-cargo run --release --locked
+```dotenv
+BRAVE_SEARCH_API_KEY=your-key
 ```
 
-Keep the key private. In Pi Chat's Connection settings, enable **Allow the local model to search the web**. Use an Ollama model that supports tool calling. The model decides whether to search, so enabling the option does not guarantee a search on every message. The backend sends model-generated queries to Brave and returns up to five result snippets and URLs per query; Brave's terms and pricing apply. It does not fetch whole pages. Search results are untrusted and model-generated citations should be checked.
+Create the file from `.env.example` if needed. Start the backend from the `pi-backend` directory so it can find `.env`; restart it after changing the key. An existing `BRAVE_SEARCH_API_KEY` environment variable takes precedence. Keep `.env` private and do not commit it.
+
+In Pi Chat's Connection settings, enable **Allow the local model to search the web**. Use an Ollama model that supports tool calling. The model decides whether to search, so enabling the option does not guarantee a search on every message. The backend sends model-generated queries to Brave and returns up to five result snippets and URLs per query; Brave's terms and pricing apply. It does not fetch whole pages. Search results are untrusted and model-generated citations should be checked.
 
 The backend permits up to three search calls in one turn and streams the final answer after searching. If the model decides not to search, its answer is returned as a single streaming event after generation. Search failures are shown as errors rather than silently answering without search. xAI fallback is disabled when search is enabled. Requests with search disabled continue to be relayed unchanged. To use the toggle, connect to this Pi backend rather than directly to Ollama or another OpenAI-compatible server.
 
